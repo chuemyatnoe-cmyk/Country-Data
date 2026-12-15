@@ -3,9 +3,10 @@ import pandas as pd
 import joblib
 import os
 
-st.set_page_config(page_title="Country Segmentation", page_icon="🌍")
+st.set_page_config(page_title="Country Development", page_icon="🌍")
 
 with st.sidebar:
+    st.image('World-Flag-map-Nell')
     st.text("Student Name: Chue Myat Noe")
     st.text("Student ID: PIUS20240082")
     st.text("Class of 2028")
@@ -39,9 +40,9 @@ segments = [
 
 cluster_info = dict(zip(poorest_first, segments))
 
-st.title("Country Development Segmentation")
+st.title("Country Development")
 
-st.caption("Predict country segments using K-Means Clustering.")
+st.caption("Predict country conditions using K-Means Clustering.")
 
 st.header("Enter Country Information")
 
@@ -55,7 +56,7 @@ life_expec = st.slider("Life Expectancy (years)", 30.0, 90.0, float(df["life_exp
 total_fer = st.number_input("Children per Woman", min_value=0.0, value=float(df["total_fer"].median()))
 gdpp = st.number_input("GDP per Capita (USD)", min_value=0.0, value=float(df["gdpp"].median()))
 
-if st.button("Predict Country Segment"):
+if st.button("Predict Country Conditions"):
 
     new_country = pd.DataFrame(
         [[child_mort, exports, health, imports, income,
