@@ -3,7 +3,7 @@ import pandas as pd
 import joblib
 import os
 
-st.set_page_config(page_title="Country Segmentation", page_icon="🌍")
+st.set_page_config(page_title="Country Development Condition", page_icon="🌍")
 
 with st.sidebar:
     st.image('World-Flag-map-Nell.jpg')
@@ -14,7 +14,7 @@ with st.sidebar:
 # folder where app.py is saved (so the files are found from any working folder)
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
-df = pd.read_csv(os.path.join(BASE_DIR, "Country-data.csv"))
+df = pd.read_csv(os.path.join(BASE_DIR, "Country_data.csv"))
 feature_list = df.drop(columns="country").columns.tolist()
 
 model = joblib.load(os.path.join(BASE_DIR, "kmeans_model.pkl"))
@@ -40,7 +40,7 @@ segments = [
 
 cluster_info = dict(zip(poorest_first, segments))
 
-st.title("Country Development Segmentation")
+st.title("Country Development Condition")
 
 st.caption("Predict country segments using K-Means Clustering.")
 
@@ -56,7 +56,7 @@ life_expec = st.slider("Life Expectancy (years)", 30.0, 90.0, float(df["life_exp
 total_fer = st.number_input("Children per Woman", min_value=0.0, value=float(df["total_fer"].median()))
 gdpp = st.number_input("GDP per Capita (USD)", min_value=0.0, value=float(df["gdpp"].median()))
 
-if st.button("Predict Country Segment"):
+if st.button("Predict Country Development Condition"):
 
     new_country = pd.DataFrame(
         [[child_mort, exports, health, imports, income,
