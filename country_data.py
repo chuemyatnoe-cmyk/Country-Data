@@ -1,194 +1,77 @@
 import streamlit as st
 import pandas as pd
-import numpy as np
-from sklearn.cluster import KMeans
-from sklearn.preprocessing import StandardScaler
-import matplotlib.pyplot as plt
 import joblib
 import os
 
+st.set_page_config(page_title="Country Segmentation", page_icon="🌍")
+
+with st.sidebar:
+    st.image('World-Flag-map-Nell.jpg')
+    st.text("Student Name: Chue Myat Noe")
+    st.text("Student ID: PIUS20240082")
+    st.text("Class of 2028")
 
 # folder where app.py is saved (so the files are found from any working folder)
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
-df = pd.read_csv(os.path.join(BASE_DIR, "Country_data.csv"))
-
+df = pd.read_csv(os.path.join(BASE_DIR, "Country-data.csv"))
 feature_list = df.drop(columns="country").columns.tolist()
 
+model = joblib.load(os.path.join(BASE_DIR, "kmeans_model.pkl"))
+scaler = joblib.load(os.path.join(BASE_DIR, "scaler.pkl"))
 
-st.sidebar.title("Parameter Interface")
+# The cluster with the lowest average gdpp is the poorest group
 
-x_feature = st.sidebar.selectbox(
-    "Select X-axis feature", feature_list, index=feature_list.index("income")
+centers = pd.DataFrame(
+    scaler.inverse_transform(model.cluster_centers_),
+    columns=feature_list
 )
 
-y_feature = st.sidebar.selectbox(
-    "Select Y-axis feature", feature_list, index=feature_list.index("child_mort")
-)
+poorest_first = centers["gdpp"].sort_values().index.tolist()
 
-k = st.sidebar.slider(
-    "Number of clusters (k)", 2, 10, 3
-)
+segments = [
+    ("Help Needed Countries",
+     "Give priority to aid: child health care, nutrition, clean water and education."),
+    ("Developing Countries",
+     "Support with development programs: infrastructure, jobs and access to health care."),
+    ("Developed Countries",
+     "No aid needed. These countries can be donors and partners for aid programs."),
+]
 
-cluster_choice = st.sidebar.selectbox(
-    "Select cluster to view", list(range(k))
-)
+cluster_info = dict(zip(poorest_first, segments))
 
+st.title("Country Development Segmentation")
 
-scaler = StandardScaler()
-scaled_X = scaler.fit_transform(df[feature_list])
+st.caption("Predict country segments using K-Means Clustering.")
 
-kmeans = KMeans(
-    n_clusters=k,
-    random_state=42,
-    n_init=10
-)
+st.header("Enter Country Information")
 
-labels = kmeans.fit_predict(scaled_X)
+child_mort = st.number_input("Child Mortality (deaths per 1000 births)", min_value=0.0, value=float(df["child_mort"].median()))
+exports = st.number_input("Exports (% of GDP)", min_value=0.0, value=float(df["exports"].median()))
+health = st.number_input("Health Spending (% of GDP)", min_value=0.0, value=float(df["health"].median()))
+imports = st.number_input("Imports (% of GDP)", min_value=0.0, value=float(df["imports"].median()))
+income = st.number_input("Income per Person (USD)", min_value=0.0, value=float(df["income"].median()))
+inflation = st.number_input("Inflation (%)", value=float(df["inflation"].median()))
+life_expec = st.slider("Life Expectancy (years)", 30.0, 90.0, float(df["life_expec"].median()))
+total_fer = st.number_input("Children per Woman", min_value=0.0, value=float(df["total_fer"].median()))
+gdpp = st.number_input("GDP per Capita (USD)", min_value=0.0, value=float(df["gdpp"].median()))
 
-df["cluster"] = labels
+if st.button("Predict Country Segment"):
 
-
-# ADDED: name the clusters by ranking the average gdpp (same idea as the notebook)
-def get_cluster_names(model, model_scaler):
-    centers = model_scaler.inverse_transform(model.cluster_centers_)
-    gdpp_values = centers[:, feature_list.index("gdpp")]
-    order = np.argsort(gdpp_values)          # lowest gdpp first
-    if len(order) == 3:
-        group_names = ["Help Needed", "Developing", "Developed"]
-    else:
-        group_names = [f"Group {i + 1}" for i in range(len(order))]
-    return {int(c): group_names[i] for i, c in enumerate(order)}
-
-
-cluster_names = get_cluster_names(kmeans, scaler)
-df["group"] = df["cluster"].map(cluster_names)
-
-
-model_file = os.path.join(BASE_DIR, "kmeans_model.pkl")
-scaler_file = os.path.join(BASE_DIR, "scaler.pkl")
-
-if st.sidebar.button("Save K-Means Model"):
-
-    joblib.dump(kmeans, model_file)
-    joblib.dump(scaler, scaler_file)
-
-    st.sidebar.success(
-        f"Model saved with k = {k}"
+    new_country = pd.DataFrame(
+        [[child_mort, exports, health, imports, income,
+          inflation, life_expec, total_fer, gdpp]],
+        columns=feature_list
     )
 
+    new_country_scaled = scaler.transform(new_country)
 
-st.title("Country K-Means Clustering Dashboard")
+    cluster = model.predict(new_country_scaled)[0]
 
-col_table, col_chart = st.columns(2)
+    st.subheader("Prediction Result")
 
-with col_table:
+    st.write("Country Cluster:", cluster)
 
-    st.subheader(f"Cluster Data Table: {cluster_names[cluster_choice]}")
+    st.success(cluster_info[cluster][0])
 
-    st.write(
-        df[df["cluster"] == cluster_choice]
-    )
-
-    if st.checkbox("Show full dataset"):
-        st.write(df)
-
-with col_chart:
-
-    st.subheader("Cluster Visualization")
-
-    fig, ax = plt.subplots()
-
-    for c in range(k):
-
-        c_data = df[df["cluster"] == c]
-
-        ax.scatter(
-            c_data[x_feature],
-            c_data[y_feature],
-            label=f"{cluster_names[c]} (cluster {c})"
-        )
-
-    # centroids are scaled, so convert them back to the original units
-    centroids = scaler.inverse_transform(kmeans.cluster_centers_)
-
-    xi = feature_list.index(x_feature)
-    yi = feature_list.index(y_feature)
-
-    ax.scatter(
-        centroids[:, xi],
-        centroids[:, yi],
-        marker="X",
-        s=200,
-        color="black",
-        label="Centroids"
-    )
-
-    ax.set_xlabel(x_feature)
-    ax.set_ylabel(y_feature)
-    ax.legend()
-
-    st.pyplot(fig)
-
-# ADDED: average of each feature per cluster
-st.subheader("Cluster Profile (average of each feature)")
-st.write(df.groupby("group")[feature_list].mean().round(1))
-
-st.markdown("---")
-
-
-st.header("Predict Cluster for a New Country")
-
-new_values = []
-
-col1, col2, col3 = st.columns(3)
-columns = [col1, col2, col3]
-
-for i, feature in enumerate(feature_list):
-    with columns[i % 3]:
-        value = st.number_input(
-            feature,
-            value=float(df[feature].median())
-        )
-        new_values.append(value)
-
-
-if st.button("Predict Cluster"):
-
-    if os.path.exists(model_file) and os.path.exists(scaler_file):
-
-        # Load saved model and scaler
-        loaded_model = joblib.load(model_file)
-        loaded_scaler = joblib.load(scaler_file)
-
-        new_point = pd.DataFrame(
-            [new_values],
-            columns=feature_list
-        )
-
-        new_point_scaled = loaded_scaler.transform(new_point)
-
-        pred_cluster = loaded_model.predict(new_point_scaled)[0]
-
-        # ADDED: show the group name and which k the saved model uses
-        saved_names = get_cluster_names(loaded_model, loaded_scaler)
-
-        st.success(
-            f"This new country belongs to "
-            f"**Cluster {pred_cluster} ({saved_names[int(pred_cluster)]})**"
-        )
-
-        st.write(f"The saved model uses k = {loaded_model.n_clusters}.")
-
-        if loaded_model.n_clusters != k:
-            st.warning(
-                f"The slider is set to k = {k}, but the saved model uses "
-                f"k = {loaded_model.n_clusters}. Click 'Save K-Means Model' "
-                f"to save the current one."
-            )
-
-    else:
-
-        st.error(
-            "Model file not found. Please save the model first."
-        )
+    st.write("Recommendation:", cluster_info[cluster][1])
