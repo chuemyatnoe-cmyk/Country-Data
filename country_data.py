@@ -8,7 +8,7 @@ st.set_page_config(page_title="Country Segmentation", page_icon="🌍")
 # folder where app.py is saved (so the files are found from any working folder)
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
-df = pd.read_csv(os.path.join(BASE_DIR, "Country-data.csv"))
+df = pd.read_csv(os.path.join(BASE_DIR, "Country_data.csv"))
 feature_list = df.drop(columns="country").columns.tolist()
 
 model = joblib.load(os.path.join(BASE_DIR, "kmeans_model.pkl"))
