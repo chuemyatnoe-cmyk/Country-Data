@@ -18,6 +18,12 @@ feature_list = df.drop(columns="country").columns.tolist()
 
 st.sidebar.title("Parameter Interface")
 
+with st.sidebar:
+
+    st.text("Student Name: Chue Myat Noe")
+    st.text("Student ID: PIUS20240082")
+    st.text("Class of 2028")
+
 x_feature = st.sidebar.selectbox(
     "Select X-axis feature", feature_list, index=feature_list.index("income")
 )
