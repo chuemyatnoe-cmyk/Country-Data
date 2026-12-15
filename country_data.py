@@ -6,7 +6,7 @@ import os
 st.set_page_config(page_title="Country Development", page_icon="🌍")
 
 with st.sidebar:
-    st.image('World-Flag-map-Nell')
+    st.image('World-Flag-map-Nell.jpg')
     st.text("Student Name: Chue Myat Noe")
     st.text("Student ID: PIUS20240082")
     st.text("Class of 2028")
