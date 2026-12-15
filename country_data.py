@@ -5,6 +5,11 @@ import os
 
 st.set_page_config(page_title="Country Segmentation", page_icon="🌍")
 
+with st.sidebar:
+    st.text("Student Name: Chue Myat Noe")
+    st.text("Student ID: PIUS20240082")
+    st.text("Class of 2028")
+
 # folder where app.py is saved (so the files are found from any working folder)
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
